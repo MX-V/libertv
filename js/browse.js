@@ -18,7 +18,9 @@
     function allSources() {
         const list = Object.keys(API_SITES).map((k) => ({ code: k, name: API_SITES[k].name }));
         (customAPIs || []).forEach((api, i) => {
-            if (!api.isAdult) list.push({ code: 'custom_' + i, name: (api.name || '自定义源') + '（自定义）' });
+            // 所有自定义源都进下拉；成人源给出可见标记，不再直接过滤掉
+            const tag = api.isAdult ? '（自定义·黄色）' : '（自定义）';
+            list.push({ code: 'custom_' + i, name: (api.name || '自定义源') + tag });
         });
         return list;
     }
