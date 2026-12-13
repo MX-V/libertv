@@ -72,6 +72,11 @@
         }
     };
 
+    // 供 app.js 在自定义直达站增删改后调用，实时刷新快捷按钮行
+    window.onCustomDirectSitesChanged = function () {
+        renderDirectQuick();
+    };
+
     // 切换资源站：重置分类与页码，重新加载
     window.browseSwitch = function () {
         state.source = $('browseSource').value;
@@ -218,13 +223,15 @@
         return h;
     }
 
-    // 渲染直达站快捷入口（无 API，打开原站首页手动播放）
+    // 渲染直达站快捷入口（无 API，打开原站首页手动播放）——内置+自定义都显示
     function renderDirectQuick() {
         const box = $('directSiteQuick');
         if (!box) return;
-        const keys = (typeof selectedDirectSites !== 'undefined') ? selectedDirectSites : Object.keys(DIRECT_SITES);
-        box.innerHTML = keys.filter((k) => DIRECT_SITES[k]).map((k) =>
-            `<button onclick="openDirectSite('${k}','')" title="${DIRECT_SITES[k].note || '打开原站'}" class="text-xs px-3 py-1.5 rounded-full bg-green-900/30 border border-green-800/60 text-green-400 hover:bg-green-800/50 transition-colors">↗ ${DIRECT_SITES[k].name}</button>`
+        const all = (typeof getAllDirectSites === 'function') ? getAllDirectSites() : DIRECT_SITES;
+        const keys = (typeof selectedDirectSites !== 'undefined' && selectedDirectSites.length)
+            ? selectedDirectSites : Object.keys(all);
+        box.innerHTML = keys.filter((k) => all[k]).map((k) =>
+            `<button onclick="openDirectSite('${k}','')" title="${all[k].note || all[k].searchUrl || '打开原站'}" class="text-xs px-3 py-1.5 rounded-full bg-green-900/30 border border-green-800/60 text-green-400 hover:bg-green-800/50 transition-colors">↗ ${all[k].name}</button>`
         ).join('');
     }
 

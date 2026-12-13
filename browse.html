@@ -105,10 +105,23 @@
 
             <!-- 直达站区域（无API，打开原站手动播放） -->
             <div class="p-3 bg-[#151515] rounded-lg shadow-inner">
-                <label class="block text-sm font-medium text-green-400 mb-1 border-b border-[#333] pb-1">🔗 直达站（打开原站，自己播放）</label>
+                <div class="flex justify-between items-center mb-1">
+                    <label class="block text-sm font-medium text-green-400 border-b border-[#333] w-full pb-1">🔗 直达站（打开原站，自己播放）</label>
+                    <button onclick="showAddCustomDirectSiteForm()" class="bg-[#333] hover:bg-[#444] text-green-400 w-6 h-6 rounded-full text-center leading-none text-lg ml-1 shrink-0">+</button>
+                </div>
                 <p class="text-xs text-gray-500 mb-2">无标准 API 的站，打开原站首页由你手动搜/验证/播放。</p>
                 <div id="directSiteCheckboxes" class="grid grid-cols-2 gap-2">
                     <!-- 直达站复选框动态插入 -->
+                </div>
+                <!-- 添加自定义直达站表单（默认隐藏） -->
+                <div id="addCustomDirectSiteForm" class="hidden mt-2 p-2 bg-[#191919] rounded-lg">
+                    <input type="text" id="customDirectName" placeholder="站点名称（如：某某影视）" class="w-full bg-[#222] border border-[#333] text-white px-2 py-1 rounded mb-2">
+                    <input type="text" id="customDirectSearch" placeholder="搜索地址，用 {kw} 代表关键词，如 https://x.com/s?q={kw}" class="w-full bg-[#222] border border-[#333] text-white px-2 py-1 rounded mb-2 text-xs">
+                    <input type="text" id="customDirectHome" placeholder="首页地址（可选，留空自动取域名）" class="w-full bg-[#222] border border-[#333] text-white px-2 py-1 rounded mb-2 text-xs">
+                    <div class="flex space-x-2">
+                        <button onclick="addCustomDirectSite()" class="bg-green-700 hover:bg-green-600 text-white px-3 py-1 rounded text-xs">添加</button>
+                        <button onclick="cancelAddCustomDirectSite()" class="bg-[#444] hover:bg-[#555] text-white px-3 py-1 rounded text-xs">取消</button>
+                    </div>
                 </div>
             </div>
 

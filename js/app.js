@@ -4,7 +4,21 @@ const DEFAULT_APIS = Object.keys(API_SITES).slice(0, 4);
 let selectedAPIs = JSON.parse(localStorage.getItem('selectedAPIs') || 'null') || DEFAULT_APIS.slice();
 let customAPIs = JSON.parse(localStorage.getItem('customAPIs') || '[]'); // 存储自定义API列表
 // 直达站（无 API、需手动过盾/播放的站）
+// selectedDirectSites 存的是站点的 key：内置站用原名（如 4kcz），自定义站用 c_时间戳
 let selectedDirectSites = JSON.parse(localStorage.getItem('selectedDirectSites') || 'null') || DEFAULT_DIRECT_SITES.slice();
+// 用户自定义直达站：[{ id, name, searchUrl, homeUrl }]，searchUrl 用 {kw} 占位搜索词
+let customDirectSites = JSON.parse(localStorage.getItem('customDirectSites') || '[]');
+
+// 合并内置 + 自定义直达站，返回 { key: site }；所有渲染点都走这里，保证自定义站自动生效
+function getAllDirectSites() {
+    const all = {};
+    Object.keys(DIRECT_SITES).forEach(k => { all[k] = DIRECT_SITES[k]; });
+    customDirectSites.forEach(s => { if (s && s.id) all[s.id] = s; });
+    return all;
+}
+function getDirectSite(key) {
+    return getAllDirectSites()[key];
+}
 
 // 添加当前播放的集数索引
 let currentEpisodeIndex = 0;
@@ -152,16 +166,21 @@ function initDirectSiteCheckboxes() {
     const container = document.getElementById('directSiteCheckboxes');
     if (!container) return;
     container.innerHTML = '';
-    Object.keys(DIRECT_SITES).forEach(key => {
-        const site = DIRECT_SITES[key];
+    const all = getAllDirectSites();
+    Object.keys(all).forEach(key => {
+        const site = all[key];
         const checked = selectedDirectSites.includes(key);
+        const isCustom = key.startsWith('c_');
         const box = document.createElement('div');
-        box.className = 'flex items-center';
+        box.className = 'flex items-center justify-between gap-1 bg-[#1c2b1f] rounded px-1.5 py-1';
         box.innerHTML = `
-            <input type="checkbox" id="direct_${key}"
-                   class="form-checkbox h-3 w-3 text-green-600 bg-[#222] border border-[#333]"
-                   ${checked ? 'checked' : ''} data-direct="${key}">
-            <label for="direct_${key}" class="ml-1 text-xs text-green-400 truncate" title="${site.note || '打开原站'}">${site.name} ↗</label>
+            <div class="flex items-center min-w-0 flex-1">
+                <input type="checkbox" id="direct_${key}"
+                       class="form-checkbox h-3 w-3 text-green-600 bg-[#222] border border-[#333]"
+                       ${checked ? 'checked' : ''} data-direct="${key}">
+                <label for="direct_${key}" class="ml-1 text-xs text-green-400 truncate" title="${site.note || site.searchUrl || '打开原站'}">${site.name} ↗${isCustom ? ' <span class="text-green-600">(自定义)</span>' : ''}</label>
+            </div>
+            ${isCustom ? `<button type="button" onclick="removeCustomDirectSite('${key}')" title="删除" class="text-red-400 hover:text-red-300 text-xs px-1 shrink-0">✕</button>` : ''}
         `;
         container.appendChild(box);
         box.querySelector('input').addEventListener('change', updateSelectedDirectSites);
@@ -177,7 +196,7 @@ function updateSelectedDirectSites() {
 
 // 打开直达站搜索：替换 {kw} 为新标签打开，验证/广告/播放由用户自己完成
 function openDirectSite(key, query) {
-    const site = DIRECT_SITES[key];
+    const site = getDirectSite(key);
     if (!site) return;
     const url = (query && site.searchUrl)
         ? site.searchUrl.replace('{kw}', encodeURIComponent(query))
@@ -191,7 +210,7 @@ function buildDirectSiteCards(query) {
     const safeQuery = (query || '').toString()
         .replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, "\\'");
     return selectedDirectSites.map(key => {
-        const site = DIRECT_SITES[key];
+        const site = getDirectSite(key);
         if (!site) return '';
         return `
             <div class="card-hover bg-[#0d1a12] border border-green-800/50 rounded-lg overflow-hidden cursor-pointer transition-all hover:scale-[1.02]"
@@ -206,6 +225,65 @@ function buildDirectSiteCards(query) {
             </div>
         `;
     }).join('');
+}
+
+// ===== 自定义直达站管理：存 localStorage、kv 合并进直达站查找表 =====
+function showAddCustomDirectSiteForm() {
+    const f = document.getElementById('addCustomDirectSiteForm');
+    if (f) f.classList.remove('hidden');
+}
+function cancelAddCustomDirectSite() {
+    const f = document.getElementById('addCustomDirectSiteForm');
+    if (f) f.classList.add('hidden');
+    ['customDirectName', 'customDirectSearch', 'customDirectHome'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = '';
+    });
+}
+function addCustomDirectSite() {
+    const nameEl = document.getElementById('customDirectName');
+    const searchEl = document.getElementById('customDirectSearch');
+    const homeEl = document.getElementById('customDirectHome');
+    const name = (nameEl.value || '').trim();
+    let searchUrl = (searchEl.value || '').trim();
+    const homeUrl = (homeEl.value || '').trim();
+
+    if (!name) { showToast('请输入站点名称', 'warning'); return; }
+    if (!searchUrl || !/^https?:\/\//.test(searchUrl)) {
+        showToast('搜索地址需以 http:// 或 https:// 开头', 'warning'); return;
+    }
+    if (!searchUrl.includes('{kw}')) {
+        showToast('搜索地址需包含 {kw} 占位符（搜索词会替换它）', 'warning'); return;
+    }
+    // 首页地址可选，留空则从搜索地址推断出域名根
+    let home = homeUrl;
+    if (!home) {
+        try { home = new URL(searchUrl).origin + '/'; } catch (e) { home = searchUrl.split('?')[0]; }
+    }
+
+    const id = 'c_' + Date.now();
+    customDirectSites.push({ id, name, searchUrl, homeUrl: home, note: '自定义直达站，打开原站手动播放' });
+    localStorage.setItem('customDirectSites', JSON.stringify(customDirectSites));
+    // 默认选中新加的站
+    if (!selectedDirectSites.includes(id)) selectedDirectSites.push(id);
+    localStorage.setItem('selectedDirectSites', JSON.stringify(selectedDirectSites));
+
+    initDirectSiteCheckboxes();
+    updateSelectedApiCount();
+    if (typeof onCustomDirectSitesChanged === 'function') onCustomDirectSitesChanged();
+    cancelAddCustomDirectSite();
+    showToast('已添加直达站：' + name, 'success');
+}
+function removeCustomDirectSite(id) {
+    const idx = customDirectSites.findIndex(s => s && s.id === id);
+    if (idx < 0) return;
+    const name = customDirectSites[idx].name;
+    customDirectSites.splice(idx, 1);
+    localStorage.setItem('customDirectSites', JSON.stringify(customDirectSites));
+    selectedDirectSites = selectedDirectSites.filter(k => k !== id);
+    localStorage.setItem('selectedDirectSites', JSON.stringify(selectedDirectSites));
+    initDirectSiteCheckboxes();
+    if (typeof onCustomDirectSitesChanged === 'function') onCustomDirectSitesChanged();
+    showToast('已删除直达站：' + name, 'success');
 }
 
 // 检查是否有成人API被选中
