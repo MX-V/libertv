@@ -4,6 +4,58 @@ async function handleApiRequest(url) {
     const source = url.searchParams.get('source') || 'ffzy';
     
     try {
+        // 浏览模式：按源分页拉取资源列表 / 分类清单
+        if (url.pathname === '/api/list') {
+            const source = url.searchParams.get('source') || 'ffzy';
+            const pg = url.searchParams.get('pg') || '1';
+            const t = url.searchParams.get('t') || '';
+            const mode = url.searchParams.get('mode') || 'list'; // 'cats' 取分类，'list' 取资源
+
+            if (source === 'custom' && !customApi) {
+                throw new Error('使用自定义API时必须提供API地址');
+            }
+            if (!API_SITES[source] && source !== 'custom') {
+                throw new Error('无效的API来源');
+            }
+
+            const base = customApi || API_SITES[source].api;
+            const ac = (mode === 'cats') ? 'list' : 'videolist';
+            let apiUrl = base + '/api.php/provide/vod/?ac=' + ac + '&pg=' + encodeURIComponent(pg);
+            if (t && mode !== 'cats') apiUrl += '&t=' + encodeURIComponent(t);
+
+            const apiName = (source === 'custom') ? '自定义源' : API_SITES[source].name;
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+            try {
+                const response = await fetch(PROXY_URL + encodeURIComponent(apiUrl), {
+                    headers: API_CONFIG.search.headers,
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+                if (!response.ok) throw new Error('列表请求失败: ' + response.status);
+
+                const data = await response.json();
+                const list = (data.list || []).map(item => ({
+                    ...item,
+                    source_name: apiName,
+                    source_code: source,
+                    api_url: (source === 'custom') ? customApi : undefined
+                }));
+                return JSON.stringify({
+                    code: 200,
+                    list,
+                    page: data.page || Number(pg),
+                    pagecount: data.pagecount || 0,
+                    total: data.total || 0,
+                    class: data.class || []
+                });
+            } catch (fetchError) {
+                clearTimeout(timeoutId);
+                throw fetchError;
+            }
+        }
+
         if (url.pathname === '/api/search') {
             const searchQuery = url.searchParams.get('wd');
             if (!searchQuery) {
