@@ -319,6 +319,7 @@ function updateCustomApi(index) {
     document.getElementById('addCustomApiForm').classList.add('hidden');
     
     showToast('已更新自定义API: ' + name, 'success');
+    if (typeof onCustomApisChanged === 'function') onCustomApisChanged();
 }
 
 // 取消编辑自定义API
@@ -466,6 +467,7 @@ function addCustomApi() {
     document.getElementById('addCustomApiForm').classList.add('hidden');
     
     showToast('已添加自定义API: ' + name, 'success');
+    if (typeof onCustomApisChanged === 'function') onCustomApisChanged();
 }
 
 // 移除自定义API
@@ -505,6 +507,7 @@ function removeCustomApi(index) {
     checkAdultAPIsSelected();
     
     showToast('已移除自定义API: ' + apiName, 'info');
+    if (typeof onCustomApisChanged === 'function') onCustomApisChanged();
 }
 
 // 设置事件监听器

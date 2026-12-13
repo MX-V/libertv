@@ -43,15 +43,32 @@
     function initSourceSelect() {
         const sel = $('browseSource');
         const sources = allSources();
+        const prev = state.source || sel.value;
         if (!sources.length) {
             sel.innerHTML = '<option value="">没有可用资源站，请先在设置中添加</option>';
+            state.source = '';
             return;
         }
-        sel.innerHTML = sources.map((s, i) =>
-            `<option value="${s.code}"${i === 0 ? ' selected' : ''}>${s.name}</option>`
+        sel.innerHTML = sources.map((s) =>
+            `<option value="${s.code}">${s.name}</option>`
         ).join('');
-        state.source = sources[0].code;
+        // 尽量保留之前选中的源，否则用第一个
+        const keep = sources.some((s) => s.code === prev) ? prev : sources[0].code;
+        sel.value = keep;
+        state.source = keep;
     }
+
+    // 供 app.js 在自定义源增删改后调用，实时刷新下拉
+    window.onCustomApisChanged = function () {
+        const before = state.source;
+        initSourceSelect();
+        // 源列表变化后重新加载当前源
+        if (state.source) { loadCats(); loadList(); }
+        else {
+            $('browseInfo').textContent = '请先在 ⚙ 设置中添加资源站';
+            $('results').innerHTML = '';
+        }
+    };
 
     // 切换资源站：重置分类与页码，重新加载
     window.browseSwitch = function () {
