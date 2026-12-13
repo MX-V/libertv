@@ -218,6 +218,16 @@
         return h;
     }
 
+    // 渲染直达站快捷入口（无 API，打开原站首页手动播放）
+    function renderDirectQuick() {
+        const box = $('directSiteQuick');
+        if (!box) return;
+        const keys = (typeof selectedDirectSites !== 'undefined') ? selectedDirectSites : Object.keys(DIRECT_SITES);
+        box.innerHTML = keys.filter((k) => DIRECT_SITES[k]).map((k) =>
+            `<button onclick="openDirectSite('${k}','')" title="${DIRECT_SITES[k].note || '打开原站'}" class="text-xs px-3 py-1.5 rounded-full bg-green-900/30 border border-green-800/60 text-green-400 hover:bg-green-800/50 transition-colors">↗ ${DIRECT_SITES[k].name}</button>`
+        ).join('');
+    }
+
     // 启动：等 app.js 的初始化跑完再填源列表
     function boot() {
         // 给 browse-chip 补样式
@@ -225,6 +235,7 @@
         style.textContent = '.browse-chip{padding:4px 12px;font-size:12px;border-radius:9999px;background:#222;border:1px solid #333;color:#bbb;transition:all .2s}.browse-chip:hover{background:#333;color:#fff}.browse-chip.active{background:#fff;color:#000;border-color:#fff}';
         document.head.appendChild(style);
         initSourceSelect();
+        renderDirectQuick();
         loadCats();
         loadList();
     }

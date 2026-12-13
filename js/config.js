@@ -65,6 +65,24 @@ const API_SITES = {
     // 想加源：按上面格式加一项即可，或在页面上用「自定义 API」添加。
 };
 
+// 直达站：没有标准 API、或需要手动过盾/看广告的网页视频站。
+// 搜索时这类站不解析 JSON，而是生成一张「打开原站」卡片，点击后新标签打开
+// searchUrl（{kw} 会替换成搜索词），验证/广告/播放由用户自己完成。
+// 想加站：name 是显示名，searchUrl 里用 {kw} 占位搜索词，homeUrl 是首页。
+const DIRECT_SITES = {
+    '4kcz': {
+        name: '厂长资源',
+        searchUrl: 'https://www.4kcz.com/nimasile?q={kw}',
+        homeUrl: 'https://www.4kcz.com/',
+        note: '打开原站搜索，过盾/看广告后手动播放'
+    },
+    // 想加别的网页站就照上面格式加，例如：
+    // 'xxx': { name: 'XX影视', searchUrl: 'https://xxx.com/search/{kw}', homeUrl: 'https://xxx.com/' }
+};
+
+// 默认选中的直达站
+const DEFAULT_DIRECT_SITES = Object.keys(DIRECT_SITES);
+
 // 添加聚合搜索的配置选项
 const AGGREGATED_SEARCH_CONFIG = {
     enabled: true,             // 是否启用聚合搜索

@@ -103,6 +103,15 @@
                 </div>
             </div>
 
+            <!-- 直达站区域（无API，打开原站手动播放） -->
+            <div class="p-3 bg-[#151515] rounded-lg shadow-inner">
+                <label class="block text-sm font-medium text-green-400 mb-1 border-b border-[#333] pb-1">🔗 直达站（打开原站，自己播放）</label>
+                <p class="text-xs text-gray-500 mb-2">无标准 API 的站，打开原站首页由你手动搜/验证/播放。</p>
+                <div id="directSiteCheckboxes" class="grid grid-cols-2 gap-2">
+                    <!-- 直达站复选框动态插入 -->
+                </div>
+            </div>
+
             <!-- 自定义API管理区域 -->
             <div class="p-3 bg-[#151515] rounded-lg shadow-inner">
                 <div class="flex justify-between items-center mb-2">
@@ -196,6 +205,9 @@
                         <option value="">加载中...</option>
                     </select>
                 </div>
+
+                <!-- 直达站快捷入口（无API，打开原站手动播放） -->
+                <div id="directSiteQuick" class="mb-4 flex flex-wrap gap-2"></div>
 
                 <!-- 分类（部分源支持） -->
                 <div id="browseCatWrap" class="hidden mb-4">

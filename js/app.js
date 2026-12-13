@@ -3,6 +3,8 @@
 const DEFAULT_APIS = Object.keys(API_SITES).slice(0, 4);
 let selectedAPIs = JSON.parse(localStorage.getItem('selectedAPIs') || 'null') || DEFAULT_APIS.slice();
 let customAPIs = JSON.parse(localStorage.getItem('customAPIs') || '[]'); // 存储自定义API列表
+// 直达站（无 API、需手动过盾/播放的站）
+let selectedDirectSites = JSON.parse(localStorage.getItem('selectedDirectSites') || 'null') || DEFAULT_DIRECT_SITES.slice();
 
 // 添加当前播放的集数索引
 let currentEpisodeIndex = 0;
@@ -17,6 +19,9 @@ let episodesReversed = false;
 document.addEventListener('DOMContentLoaded', function() {
     // 初始化API复选框
     initAPICheckboxes();
+
+    // 初始化直达站复选框
+    initDirectSiteCheckboxes();
     
     // 初始化自定义API列表
     renderCustomAPIsList();
@@ -140,6 +145,67 @@ function initAPICheckboxes() {
     
     // 初始检查成人内容状态
     checkAdultAPIsSelected();
+}
+
+// 初始化直达站复选框（无API、打开原站手动播放的站）
+function initDirectSiteCheckboxes() {
+    const container = document.getElementById('directSiteCheckboxes');
+    if (!container) return;
+    container.innerHTML = '';
+    Object.keys(DIRECT_SITES).forEach(key => {
+        const site = DIRECT_SITES[key];
+        const checked = selectedDirectSites.includes(key);
+        const box = document.createElement('div');
+        box.className = 'flex items-center';
+        box.innerHTML = `
+            <input type="checkbox" id="direct_${key}"
+                   class="form-checkbox h-3 w-3 text-green-600 bg-[#222] border border-[#333]"
+                   ${checked ? 'checked' : ''} data-direct="${key}">
+            <label for="direct_${key}" class="ml-1 text-xs text-green-400 truncate" title="${site.note || '打开原站'}">${site.name} ↗</label>
+        `;
+        container.appendChild(box);
+        box.querySelector('input').addEventListener('change', updateSelectedDirectSites);
+    });
+}
+
+// 更新选中的直达站并持久化
+function updateSelectedDirectSites() {
+    selectedDirectSites = Array.from(document.querySelectorAll('[data-direct]:checked'))
+        .map(el => el.dataset.direct);
+    localStorage.setItem('selectedDirectSites', JSON.stringify(selectedDirectSites));
+}
+
+// 打开直达站搜索：替换 {kw} 为新标签打开，验证/广告/播放由用户自己完成
+function openDirectSite(key, query) {
+    const site = DIRECT_SITES[key];
+    if (!site) return;
+    const url = (query && site.searchUrl)
+        ? site.searchUrl.replace('{kw}', encodeURIComponent(query))
+        : site.homeUrl;
+    window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+// 生成「直达站」卡片 HTML（打开原站，手动过盾/播放）
+function buildDirectSiteCards(query) {
+    if (!selectedDirectSites || selectedDirectSites.length === 0) return '';
+    const safeQuery = (query || '').toString()
+        .replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, "\\'");
+    return selectedDirectSites.map(key => {
+        const site = DIRECT_SITES[key];
+        if (!site) return '';
+        return `
+            <div class="card-hover bg-[#0d1a12] border border-green-800/50 rounded-lg overflow-hidden cursor-pointer transition-all hover:scale-[1.02]"
+                 onclick="openDirectSite('${key}','${safeQuery}')">
+                <div class="p-3 flex items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-semibold text-green-300">↗ 在「${site.name}」打开搜索</h3>
+                        <p class="text-xs text-gray-400 mt-1">${site.note || '打开原站，验证/广告/播放由你手动完成'}</p>
+                    </div>
+                    <span class="shrink-0 text-xs px-2 py-1 rounded-full bg-green-900/40 text-green-400">直达</span>
+                </div>
+            </div>
+        `;
+    }).join('');
 }
 
 // 检查是否有成人API被选中
@@ -582,8 +648,8 @@ async function search() {
         return;
     }
     
-    if (selectedAPIs.length === 0) {
-        showToast('请至少选择一个API源', 'warning');
+    if (selectedAPIs.length === 0 && selectedDirectSites.length === 0) {
+        showToast('请至少选择一个API源或直达站', 'warning');
         return;
     }
     
@@ -667,18 +733,19 @@ async function search() {
         
         const resultsDiv = document.getElementById('results');
         
-        // 如果没有结果
+        // 如果没有结果：仍显示直达站卡片，让用户可以去原站自己搜
         if (!allResults || allResults.length === 0) {
-            resultsDiv.innerHTML = `
-                <div class="col-span-full text-center py-16">
+            const directCards = buildDirectSiteCards(query);
+            resultsDiv.innerHTML = directCards
+                ? `<div class="col-span-full mb-2 text-sm text-gray-400">API 源没有返回结果，可以试试直接打开原站搜索：</div>${directCards}`
+                : `<div class="col-span-full text-center py-16">
                     <svg class="mx-auto h-12 w-12 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
                               d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                     <h3 class="mt-2 text-lg font-medium text-gray-400">没有找到匹配的结果</h3>
                     <p class="mt-1 text-sm text-gray-500">请尝试其他关键词或更换数据源</p>
-                </div>
-            `;
+                </div>`;
             hideLoading();
             return;
         }
@@ -693,8 +760,11 @@ async function search() {
             });
         }
 
+        // 直达站卡片拼在最前面（无API、打开原站手动播放）
+        const directCards = buildDirectSiteCards(query);
+
         // 添加XSS保护，使用textContent和属性转义
-        resultsDiv.innerHTML = allResults.map(item => {
+        resultsDiv.innerHTML = directCards + allResults.map(item => {
             // ...existing code for rendering results...
             const safeId = item.vod_id ? item.vod_id.toString().replace(/[^\w-]/g, '') : '';
             const safeName = (item.vod_name || '').toString()

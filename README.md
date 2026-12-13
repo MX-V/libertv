@@ -104,6 +104,24 @@ Worker 源码在 oh 项目的 `worker/worker.js`，与本站共用。
 | `js/app.js`：删除尾部误留的 Node `require(...)` 代码 | 浏览器里会抛 `require is not defined` |
 | `player.html`：m3u8 一律走代理；封面图置空 | 解决 CDN 无跨域许可、第三方图床报错 |
 | `index.html`：`{{PASSWORD}}` 占位符清空 | 否则密码框会用字面量 `{{PASSWORD}}` 当密码 |
+| `config.js` / `app.js` / `browse.html`：新增「直达站」混合模式 | 无标准 API 的站不抠直链，直接打开原站由用户手动播放 |
+
+## 直达站（混合模式）
+
+标准苹果 CMS 源照常搜索+播放；抠不出 API 的网页站，改成「打开原站」卡片，点一下新标签打开原站，过盾/看广告/播放都由自己手动完成——不再死磕逆向直链。
+
+- **预置**：`4kcz`（厂长资源），搜索入口 `/nimasile?q={kw}`。
+- **设置**：设置面板里有「🔗 直达站」区，可勾选哪些站参与（存 localStorage `selectedDirectSites`）。
+- **首页搜索**：直达站会生成绿色「↗ 在「XX」打开搜索」卡片，混在搜索结果里；API 全失败时也会兜底显示，保证有结果可点。
+- **浏览页**：「选择资源站」下方有直达站快捷按钮，点击打开原站首页。
+
+**加新直达站**：编辑 `js/config.js` 的 `DIRECT_SITES`：
+
+```js
+'xxx': { name: 'XX影视', searchUrl: 'https://xxx.com/search/{kw}', homeUrl: 'https://xxx.com/', note: '说明' }
+```
+
+`{kw}` 会替换成搜索词（自动 URL 编码）；没有搜索词的场景（浏览页按钮）打开 `homeUrl`。
 
 ## 部署
 
